@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Open World Drive</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #000; font-family: sans-serif; }
+        #ui { position: absolute; bottom: 20px; left: 20px; color: lime; font-family: monospace; font-size: 20px; background: rgba(0,0,0,0.7); padding: 10px; border: 1px solid lime; }
+    </style>
+</head>
+<body>
+    <div id="ui">SPEED: <span id="spd">0</span> km/h</div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        let scene, camera, renderer, car, wheels = [];
+        let speed = 0, angle = 0;
+        const keys = {};
+
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x111122); // Dark Night City vibe
+            scene.fog = new THREE.FogExp2(0x111122, 0.02);
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+
+            const light = new THREE.DirectionalLight(0xffffff, 1);
+            light.position.set(10, 20, 10);
+            scene.add(light);
+            scene.add(new THREE.AmbientLight(0x404040));
+
+            // GROUND
+            const groundGeo = new THREE.PlaneGeometry(2000, 2000);
+            const groundMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+            const ground = new THREE.Mesh(groundGeo, groundMat);
+            ground.rotation.x = -Math.PI / 2;
+            scene.add(ground);
+
+            // BUILDINGS (The City)
+            for (let i = 0; i < 200; i++) {
+                const h = Math.random() * 20 + 5;
+                const bGeo = new THREE.BoxGeometry(4, h, 4);
+                const bMat = new THREE.MeshStandardMaterial({ color: 0x222244 });
+                const b = new THREE.Mesh(bGeo, bMat);
+                b.position.set(Math.random() * 400 - 200, h/2, Math.random() * 400 - 200);
+                // Don't place building on the starting road
+                if (Math.abs(b.position.x) > 10) scene.add(b);
+            }
+
+            // MOUNTAINS (Distant)
+            for (let i = 0; i < 50; i++) {
+                const mGeo = new THREE.ConeGeometry(30, 60, 4);
+                const mMat = new THREE.MeshStandardMaterial({ color: 0x050505 });
+                const m = new THREE.Mesh(mGeo, mMat);
+                m.position.set(Math.random() * 1000 - 500, 0, Math.random() * 1000 - 500);
+                if (Math.sqrt(m.position.x**2 + m.position.z**2) > 250) scene.add(m);
+            }
+
+            // THE CAR
+            const carGroup = new THREE.Group();
+            const body = new THREE.Mesh(new THREE.BoxGeometry(2, 0.5, 4), new THREE.MeshStandardMaterial({color: 0x0077ff}));
+            const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.6, 2), new THREE.MeshStandardMaterial({color: 0xffffff, transparent: true, opacity: 0.5}));
+            cabin.position.y = 0.5;
+            carGroup.add(body, cabin);
+            car = carGroup;
+            scene.add(car);
+
+            animate();
+        }
+
+        window.addEventListener('keydown', e => keys[e.code] = true);
+        window.addEventListener('keyup', e => keys[e.code] = false);
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (keys['ArrowUp']) speed += 0.005;
+            if (keys['ArrowDown']) speed -= 0.005;
+            if (keys['ArrowLeft']) angle += 0.04 * (speed * 5);
+            if (keys['ArrowRight']) angle -= 0.04 * (speed * 5);
+
+            speed *= 0.98; // Drag
+            car.rotation.y = angle;
+            car.position.x += Math.sin(angle) * speed;
+            car.position.z += Math.cos(angle) * speed;
+
+            camera.position.set(car.position.x - Math.sin(angle)*8, car.position.y + 4, car.position.z - Math.cos(angle)*8);
+            camera.lookAt(car.position);
+
+            document.getElementById('spd').innerText = Math.abs(Math.round(speed * 500));
+            renderer.render(scene, camera);
+        }
+
+        init();
+    </script>
+</body>
+</html>
